@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['displayName', 'level', 'credits']) &&
+             data.displayName is string && data.displayName.size() <= 50 &&
+             data.level is number && data.level >= 1 &&
+             data.credits is number && data.credits >= 0;
+    }
+
+    function isValidCharacter(data) {
+      return data.keys().hasAll(['userId', 'class']) &&
+             data.userId == request.auth.uid &&
+             data.class in ['StreetSamurai', 'NetRunner', 'TechNoMancer'];
+    }
+
+    // Match Rules
+    match /profiles/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidProfile(incoming());
+      allow update: if isOwner(userId) && isValidProfile(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'level', 'experience', 'credits', 'selectedCharacterId'])
+      );
+    }
+
+    match /characters/{charId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(charId) && isValidCharacter(incoming());
+      allow update: if isSignedIn() && isOwner(existing().userId) && isValidCharacter(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasAny(['stats', 'skills', 'equipment'])
+      );
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /runs/{runId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(runId) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && isOwner(existing().userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['floor', 'status'])
+      );
+    }
+  }
+}

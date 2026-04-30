@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Player Profile",
+      "description": "Overall player progress and account details.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "level": { "type": "number" },
+        "experience": { "type": "number" },
+        "credits": { "type": "number" },
+        "selectedCharacterId": { "type": "string" }
+      },
+      "required": ["displayName", "level", "credits"]
+    },
+    "Character": {
+      "title": "Character Instance",
+      "description": "Specific character data for a class.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "class": { "type": "string", "enum": ["StreetSamurai", "NetRunner", "TechNoMancer"] },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "strength": { "type": "number" },
+            "agility": { "type": "number" },
+            "intelligence": { "type": "number" }
+          }
+        },
+        "skills": { "type": "array" },
+        "equipment": { "type": "object" }
+      },
+      "required": ["userId", "class"]
+    },
+    "DungeonRun": {
+      "title": "Dungeon Run",
+      "description": "Stats and state for a specific dungeon delve.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "characterId": { "type": "string" },
+        "seed": { "type": "string" },
+        "floor": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "failed"] }
+      }
+    }
+  },
+  "firestore": {
+    "profiles": {
+      "schema": "Profile",
+      "description": "Global player profiles."
+    },
+    "characters": {
+      "schema": "Character",
+      "description": "Individual characters owned by players."
+    },
+    "runs": {
+      "schema": "DungeonRun",
+      "description": "History and active state of dungeon attempts."
+    }
+  }
+}
