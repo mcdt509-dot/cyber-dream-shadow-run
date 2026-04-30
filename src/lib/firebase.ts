@@ -1,19 +1,27 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { initializeFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId);
+
+// Use initializeFirestore to enable long polling for better support in proxy/iframe environments
+export const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+}, (firebaseConfig as any).firestoreDatabaseId);
+
 export const auth = getAuth(app);
 
 // Connectivity check as per guidelines
 async function testConnection() {
   try {
+    console.log("Testing Firestore connection to database:", (firebaseConfig as any).firestoreDatabaseId);
     await getDocFromServer(doc(db, 'test', 'connection'));
+    console.log("Firestore connection test: SUCCESS");
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error("Please check your Firebase configuration.");
+    console.error("Firestore connection test: FAILED", error);
+    if (error instanceof Error && (error.message.includes('the client is offline') || error.message.includes('Backend didn\'t respond'))) {
+      console.error("Please check your Firebase configuration or ensure the database exists.");
     }
   }
 }

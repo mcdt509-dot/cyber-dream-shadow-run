@@ -15,6 +15,7 @@ import GameViewport from './components/Game/GameViewport';
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
   const [character, setCharacter] = useState<PlayerCharacter | null>(null);
   const [gameState, setGameState] = useState<'splash' | 'selection' | 'game' | 'leaderboard'>('splash');
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
@@ -67,13 +68,20 @@ export default function App() {
   };
 
   const handleStart = async () => {
+    if (signingIn) return;
     if (!user) {
+      setSigningIn(true);
       const provider = new GoogleAuthProvider();
       try {
         await signInWithPopup(auth, provider);
-      } catch (e) {
+      } catch (e: any) {
         console.error("Sign in failed", e);
+        if (e.code === 'auth/cancelled-popup-request') {
+          console.warn("Popup sign-in was cancelled or blocked.");
+        }
         return;
+      } finally {
+        setSigningIn(false);
       }
     }
     setGameState('selection');

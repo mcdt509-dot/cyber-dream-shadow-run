@@ -27,8 +27,13 @@ service cloud.firestore {
     }
 
     // Match Rules
+    match /test/connection {
+      allow get: if true;
+    }
+
     match /profiles/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn();
+      allow list: if true; // Public leaderboard access
       allow create: if isOwner(userId) && isValidProfile(incoming());
       allow update: if isOwner(userId) && isValidProfile(incoming()) && (
         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'level', 'experience', 'credits', 'selectedCharacterId'])
